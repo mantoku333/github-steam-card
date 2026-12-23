@@ -1,0 +1,28 @@
+name: Refresh Steam card
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 */6 * * *'
+  push:
+    branches: [main]
+    paths: [card.py, test_card.py, .github/workflows/refresh.yml]
+permissions:
+  contents: write
+concurrency: steam-card
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -m unittest -v
+      - name: Read public Steam Community data
+        run: python3 card.py 76561198835243757
+      - name: Publish changes only
+        run: |
+          git add -- steam.svg
+          git diff --cached --quiet && exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Update Steam card"
+          git push origin HEAD:main
